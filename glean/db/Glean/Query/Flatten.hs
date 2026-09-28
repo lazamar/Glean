@@ -19,6 +19,7 @@ import Data.List hiding (intersect)
 import Data.List.NonEmpty (NonEmpty(..))
 import qualified Data.List.NonEmpty as NonEmpty
 import Data.Maybe
+import qualified Data.Set as Set
 import Data.Text (Text)
 import qualified Data.Text as Text
 
@@ -748,11 +749,24 @@ captureKey ver dbSchema
           (conc ords, capturedOrd)
         _other -> (ord, [])
 
-    returnTy = tupleSchema [ty, predicateKeyType, predicateValueType]
+    -- Facts of a predicate declared by the query are returned as facts
+    -- of the temporary predicate. See Note [Query-local predicates] in
+    -- Glean.Query.UserQuery.
+    factTy
+      | pid `Set.member` schemaLocalPids dbSchema =
+        Angle.PredicateTy () (PidRef (tempPid dbSchema) tempPredicateId)
+      | otherwise = ty
+
+    returnTy = tupleSchema [factTy, predicateKeyType, predicateValueType]
+
+    -- the fact in the result has the type we return it at
+    factPat = case pat of
+      Ref (MatchVar (Var _ v name)) -> Ref (MatchVar (Var factTy v name))
+      _ -> pat
 
   case catMaybes capturedOrd of
     [(key, val)] ->
-      return (FlatQuery (RTS.Tuple [pat, key, val]) Nothing
+      return (FlatQuery (RTS.Tuple [factPat, key, val]) Nothing
         (mkStatementGroup ord'), Nothing, returnTy)
     _ -> do
       -- If we can't find the key/value now, we'll add a statement

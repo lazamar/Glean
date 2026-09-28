@@ -105,7 +105,8 @@ instance VarsOf CgStatement where
   varsOf w (CgConditional cond then_ else_) r =
     varsOf w cond $! varsOf w then_ $! varsOf w else_ r
   -- the queries have their own variables
-  varsOf w (CgRec first _ _) r = varsOf w first r
+  varsOf w (CgRec first _ _ yield) r =
+    varsOf w first $! varsOf w yield r
 
 -- -----------------------------------------------------------------------------
 -- Fresh variables
@@ -210,8 +211,12 @@ reWildStatement used (CgConditional cond then_ else_) =
     (mapMaybe (reWildStatement used) then_)
     (mapMaybe (reWildStatement used) else_)
 -- the queries have their own variables
-reWildStatement used (CgRec first queries auxiliary) =
-  Just $ CgRec (mapMaybe (reWildStatement used) first) queries auxiliary
+reWildStatement used (CgRec first queries auxiliary yield) =
+  Just $ CgRec
+    (mapMaybe (reWildStatement used) first)
+    queries
+    auxiliary
+    (mapMaybe (reWildStatement used) yield)
 
 reWildQuery :: VarMap -> CgQuery -> CgQuery
 reWildQuery used (CgQuery head stmts) =

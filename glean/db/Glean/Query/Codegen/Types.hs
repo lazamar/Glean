@@ -93,6 +93,7 @@ data CgStatement_ var
       [CgDerivation]
       [PidRef]
       [CgStatement_ var]
+      [[CgStatement_ var]]
     -- ^ Evaluate a call to a recursive predicate. The first statements
     -- run first and create the call's demand. Then we run the queries in
     -- rounds, creating facts from their results, until a round creates no
@@ -102,8 +103,10 @@ data CgStatement_ var
     -- none of them are visible to the statements that follow. The given
     -- predicates are the auxiliary predicates of the evaluation (demands,
     -- suspensions and supplies), and their facts are kept in a store of
-    -- its own. See Note [Streaming] and Note [Isolation] in
-    -- Glean.Query.Recursion.
+    -- its own. Once the rounds are over, the last lists of
+    -- statements run to completion and mark the evaluation's demands as
+    -- completed. See Note [Streaming], Note [Isolation] and
+    -- Note [Caching] in Glean.Query.Recursion.
     -- See Note [Evaluating recursive predicates] and
     -- Note [Semi-naive evaluation] in Glean.Query.Recursion.
   deriving (Show, Functor, Foldable, Traversable)
@@ -340,7 +343,7 @@ instance Display CgStatement where
       , nest 2 $ sep ["then", doStmts then_]
       , nest 2 $ sep ["else", doStmts else_]
       ]
-    CgRec first queries _ yield -> hang 2 $ sep
+    CgRec first queries _ yield complete -> hang 2 $ sep
       [ "rec" <+> doStmts first
       , "("
       , sep $ punctuate ";"
@@ -348,6 +351,7 @@ instance Display CgStatement where
           | CgDerivation pid _ q <- queries ]
       , ")"
       , "yield" <+> doStmts yield
+      , "complete" <+> sep (map doStmts complete)
       ]
     where
       doStmts stmts = hang 2 $

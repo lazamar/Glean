@@ -133,6 +133,12 @@ lintStatement schema = \case
     -- Variables bound in both branches are available after
     put (IntSet.intersection thenBound elseBound)
 
+  CgRec{} ->
+    -- The queries deriving the facts of recursive predicates have
+    -- their own variables, and none of them are visible to the
+    -- statements that follow. They are added after linting.
+    return ()
+
 -- ---------------------------------------------------------------------------
 -- Check uses and record bindings in a single depth-first left-to-right
 -- traversal, so that a MatchBind makes the variable immediately

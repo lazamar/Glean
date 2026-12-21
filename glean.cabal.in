@@ -677,6 +677,7 @@ library db
         Glean.Query.Lint
         Glean.Query.Opt
         Glean.Query.Prune
+        Glean.Query.Recursion
         Glean.Query.Reorder
         Glean.Query.Typecheck
         Glean.Query.Typecheck.Monad
